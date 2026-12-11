@@ -2,7 +2,6 @@
 
 A full-stack maritime operations and SOLAS compliance management platform built with **React** and **Spring Boot**. It enables fleet administrators to manage vessel maintenance tasks and safety drills, crew officers to log activities and attendance, and automatically tracks fleet-wide and vessel-specific compliance with exportable CSV audit reports.
 
-🔗 **Live Demo:** [maritime-compliance-system.vercel.app](https://maritime-compliance-system.vercel.app)  
 📁 **Repository:** [github.com/kharwarankit777/maritime-compliance-system](https://github.com/kharwarankit777/maritime-compliance-system)
 
 ---
