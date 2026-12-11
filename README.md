@@ -9,8 +9,6 @@ A full-stack maritime operations and SOLAS compliance management platform built 
 
 ## 📸 Screenshots
 
-> 💡 *Tip: Replace these with screenshots of the updated Maritime Command Center UI (Login, Admin Dashboard, and Crew Operations Workspace).*
-
 ### Login Page
 <img width="1920" alt="Login" src="https://github.com/user-attachments/assets/33b21982-5301-4133-a396-1caa5c59e660" />
 
