@@ -1,0 +1,302 @@
+.maritime-dtp {
+  position: relative;
+  width: 100%;
+}
+
+.dtp-input-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 0 12px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.dtp-input-box:hover,
+.dtp-input-box.active {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+}
+
+.dtp-input-box input {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  padding: 10px 0 !important;
+  width: 100%;
+  cursor: pointer;
+  background: transparent;
+  font-size: 0.92rem;
+  color: #0f172a;
+  font-weight: 500;
+}
+
+.dtp-icon {
+  font-size: 1.05rem;
+  color: #001f3f;
+  margin-left: 8px;
+}
+
+.dtp-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 520px;
+  max-width: 95vw;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 16px 36px rgba(0, 31, 63, 0.2);
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.dtp-header {
+  background: linear-gradient(135deg, #001f3f 0%, #0a3b66 100%);
+  color: #ffffff;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dtp-month-title {
+  text-align: center;
+}
+
+.dtp-month-title span {
+  display: block;
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.dtp-month-title small {
+  font-size: 0.72rem;
+  color: #93c5fd;
+  letter-spacing: 0.04em;
+}
+
+.dtp-nav-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dtp-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.dtp-body {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.dtp-calendar-section {
+  padding: 14px;
+  border-right: 1px solid #e2e8f0;
+}
+
+.dtp-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+
+.dtp-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.dtp-day-btn {
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #1e293b;
+  cursor: pointer;
+}
+
+.dtp-day-btn:hover:not(.disabled) {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.dtp-day-btn.selected {
+  background: #0284c7;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.dtp-day-btn.disabled {
+  color: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.dtp-time-section {
+  padding: 14px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.dtp-section-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.dtp-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dtp-preset-btn {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.dtp-preset-btn strong {
+  display: block;
+  font-size: 0.78rem;
+  color: #0f172a;
+}
+
+.dtp-preset-btn span {
+  display: block;
+  font-size: 0.68rem;
+  color: #64748b;
+}
+
+.dtp-preset-btn:hover,
+.dtp-preset-btn.active {
+  border-color: #0284c7;
+  background: #e0f2fe;
+}
+
+.dtp-time-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dtp-time-controls select {
+  padding: 6px 8px !important;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #ffffff;
+  width: auto !important;
+}
+
+.dtp-period-toggle {
+  display: flex;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-left: auto;
+}
+
+.dtp-period-toggle button {
+  border: none;
+  background: #ffffff;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: #475569;
+}
+
+.dtp-period-toggle button.active {
+  background: #001f3f;
+  color: #ffffff;
+}
+
+.dtp-footer {
+  padding: 10px 14px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dtp-preview {
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.dtp-preview strong {
+  color: #001f3f;
+}
+
+.dtp-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.dtp-cancel-btn {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dtp-confirm-btn {
+  background: #059669;
+  color: #ffffff;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dtp-confirm-btn:hover {
+  background: #047857;
+}
+
+@media (max-width: 560px) {
+  .dtp-body {
+    grid-template-columns: 1fr;
+  }
+  .dtp-calendar-section {
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+  }
+}

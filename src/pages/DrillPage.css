@@ -1,0 +1,71 @@
+.drill-page {
+  width: 100%;
+}
+
+.drill-form .form-group {
+  margin-bottom: 16px;
+}
+
+.drill-form label {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 6px;
+}
+
+.drill-form input,
+.drill-form select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.92rem;
+}
+
+.drills-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.drills-table th {
+  background-color: #f8fafc;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.drills-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.92rem;
+  color: #1e293b;
+}
+
+.drills-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.type-badge {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.status-upcoming {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.status-past {
+  background-color: #f1f5f9;
+  color: #475569;
+}
