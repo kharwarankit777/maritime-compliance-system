@@ -1,6 +1,6 @@
-# 🚢 Maritime Compliance System
+# 🚢 Maritime Safety & Compliance System
 
-A full-stack maritime operations and compliance management platform built with **React** and **Spring Boot**. It enables ship admins to manage maintenance tasks and safety drills, crew members to log activities, and automatically tracks compliance across ships.
+A full-stack maritime operations and SOLAS compliance management platform built with **React** and **Spring Boot**. It enables fleet administrators to manage vessel maintenance tasks and safety drills, crew officers to log activities and attendance, and automatically tracks fleet-wide and vessel-specific compliance with exportable CSV audit reports.
 
 🔗 **Live Demo:** [maritime-compliance-system.vercel.app](https://maritime-compliance-system.vercel.app)  
 📁 **Repository:** [github.com/kharwarankit777/maritime-compliance-system](https://github.com/kharwarankit777/maritime-compliance-system)
@@ -8,6 +8,8 @@ A full-stack maritime operations and compliance management platform built with *
 ---
 
 ## 📸 Screenshots
+
+> 💡 *Tip: Replace these with screenshots of the updated Maritime Command Center UI (Login, Admin Dashboard, and Crew Operations Workspace).*
 
 ### Login Page
 <img width="1920" alt="Login" src="https://github.com/user-attachments/assets/33b21982-5301-4133-a396-1caa5c59e660" />
@@ -26,28 +28,30 @@ A full-stack maritime operations and compliance management platform built with *
 
 ## ✨ Features
 
-- 🔐 **JWT Authentication** with BCrypt password hashing
-- 👥 **Role-Based Access Control** — ADMIN and CREW roles
-- 🔧 **Maintenance Task Management** — create, assign, update tasks with due dates
-- 🚨 **Safety Drill Management** — schedule drills, mark attendance
-- 📊 **Compliance Dashboard** — real-time compliance % with Pie charts
-- ⚠️ **Overdue & Missed Detection** — automatically flags non-compliant tasks/drills
-- 👷 **Crew Dashboard** — crew views their own tasks and upcoming drills
+- 🔐 **JWT Authentication** with BCrypt password hashing and stateless session management
+- 👥 **Role-Based Access Control** — `ADMIN` and `CREW` roles with protected frontend routes and backend endpoint guards
+- 🛡️ **Object-Level Authorization (IDOR Prevention)** — Service-layer ownership checks ensuring crew members can only update maintenance tasks assigned to them and log attendance for drills scheduled on their assigned vessel
+- 🔧 **Maintenance Task Management** — Create, assign, start, and complete tasks with due dates, crew inspection notes, and status filtering (`PENDING`, `IN_PROGRESS`, `COMPLETED`)
+- 🚨 **SOLAS Safety Drill Management** — Schedule vessel-wide drills (`FIRE_SAFETY`, `MAN_OVERBOARD`, `ABANDON_SHIP`, `MEDICAL_EMERGENCY`), view attendance rosters, and prevent duplicate attendance submissions
+- 📊 **Fleet & Vessel Compliance Dashboard** — Real-time fleet readiness % and per-ship compliance breakdown with interactive Recharts visualizations
+- 📥 **CSV Audit Report Export** — One-click downloadable compliance audit reports generated dynamically by the backend
+- ⚠️ **Overdue & Missed Detection** — Automatically flags overdue maintenance tasks and missed safety drills
+- ⚓ **Crew Operations Workspace** — Dedicated crew portal featuring assigned vessel banner, live readiness counters, task status filter tabs, and 48-hour upcoming drill alerts
 
 ---
 
 ## 🏗️ Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────┐
-│                   React Frontend                     │
+│                   React Frontend                    │
 │  AuthContext → ProtectedRoute → Pages → Axios API   │
 └─────────────────────┬───────────────────────────────┘
                       │ HTTP + JWT Bearer Token
 ┌─────────────────────▼───────────────────────────────┐
-│              Spring Boot Backend (Port 8080)         │
+│              Spring Boot Backend (Port 8080)        │
 │   Controller → Service → Repository → MySQL DB      │
-│                                                      │
+│                                                     │
 │  JwtFilter → SecurityConfig → BCryptPasswordEncoder │
 └─────────────────────────────────────────────────────┘
 ```
@@ -73,10 +77,10 @@ Missed Drill             = scheduledDate < today AND attended = false
 
 | Layer | Technology |
 |---|---|
-| Frontend | React.js, Axios, Context API, Recharts |
+| Frontend | React.js, React Router, Axios, Context API, Recharts |
 | Backend | Spring Boot 3.2, Spring Security, Hibernate/JPA |
 | Auth | JWT (jjwt 0.11.5), BCrypt |
-| Database | MySQL |
+| Database | MySQL (maritime_db) |
 | Deployment | Vercel (frontend) |
 
 ---
@@ -89,21 +93,23 @@ maritime-compliance-system/
 │   ├── main/java/com/maritime/
 │   │   ├── controller/        # REST API endpoints
 │   │   │   ├── AuthController.java
+│   │   │   ├── UserController.java
+│   │   │   ├── ShipController.java
 │   │   │   ├── MaintenanceController.java
 │   │   │   ├── DrillController.java
-│   │   │   ├── ComplianceController.java
-│   │   │   └── ShipController.java
-│   │   ├── service/           # Business logic
+│   │   │   └── ComplianceController.java
+│   │   ├── service/           # Business logic, IDOR guards & CSV report generation
 │   │   ├── model/             # JPA entities
-│   │   ├── repository/        # Spring Data JPA
-│   │   ├── dto/               # Request/Response objects
-│   │   ├── security/          # JWT filter & config
-│   │   └── enums/             # Role, TaskStatus
+│   │   ├── repository/        # Spring Data JPA repositories
+│   │   ├── dto/               # Request/Response DTOs
+│   │   ├── security/          # JWT filter & Spring Security config
+│   │   └── enums/             # Role, TaskStatus, DrillType
+│   ├── main/resources/        # application.properties (env-variable configured)
 │   └── (React frontend files also in src/)
-│       ├── pages/             # Dashboard, Maintenance, Drills, Crew
-│       ├── components/        # Navbar
+│       ├── pages/             # Login, Dashboard, MaintenancePage, DrillPage, AdminManagement, CrewDashboard
+│       ├── components/        # Navbar, ProtectedRoute
 │       ├── context/           # AuthContext
-│       └── api/               # Axios instance with interceptors
+│       └── api/               # Axios instance with JWT interceptors
 └── pom.xml
 ```
 
@@ -112,23 +118,30 @@ maritime-compliance-system/
 ## 🗄️ Database Schema
 
 ```
-users            → id, name, email, password, role (ADMIN/CREW), ship_id
-ships            → id, name, registration_number
-maintenance_tasks→ id, title, description, ship_id, assigned_to_id, created_by_id, status, due_date, completed_at, notes
-safety_drills    → id, title, drill_type, ship_id, scheduled_date, created_by_id
-drill_attendance → id, drill_id, user_id, attended, submitted_at
+users             → id, name, email, password, role (ADMIN/CREW), ship_id
+ships             → id, name, registration_number
+maintenance_tasks → id, title, description, ship_id, assigned_to_id, created_by_id, status, due_date, completed_at, notes
+safety_drills     → id, title, drill_type, ship_id, scheduled_date, created_by_id
+drill_attendance  → id, drill_id, user_id, attended, submitted_at
 ```
 
 ---
 
 ## 📡 API Endpoints
 
-### Auth
+### Auth & Users
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/auth/register` | Register user |
 | POST | `/api/auth/login` | Login, returns JWT |
-| GET | `/api/auth/me` | Get current user info |
+| GET | `/api/users/me` | Get current user profile and assigned ship |
+| GET | `/api/users/crew` | Get all crew members and their assigned ships |
+
+### Ships
+| Method | Endpoint | Role | Description |
+|---|---|---|---|
+| POST | `/api/ships` | ADMIN | Register a new ship |
+| GET | `/api/ships` | ANY | Get all ships |
 
 ### Maintenance
 | Method | Endpoint | Role | Description |
@@ -137,7 +150,8 @@ drill_attendance → id, drill_id, user_id, attended, submitted_at
 | GET | `/api/maintenance/tasks` | ADMIN | Get all tasks |
 | GET | `/api/maintenance/tasks/my` | CREW | Get my assigned tasks |
 | GET | `/api/maintenance/tasks/ship/{id}` | ANY | Tasks by ship |
-| PUT | `/api/maintenance/tasks/{id}` | ANY | Update task status/notes |
+| PUT | `/api/maintenance/tasks/{id}` | ADMIN, CREW | Update task status/notes (ownership checked) |
+| DELETE | `/api/maintenance/tasks/{id}` | ADMIN | Delete task |
 | GET | `/api/maintenance/tasks/overdue` | ANY | Get overdue tasks |
 
 ### Safety Drills
@@ -145,21 +159,25 @@ drill_attendance → id, drill_id, user_id, attended, submitted_at
 |---|---|---|---|
 | POST | `/api/drills` | ADMIN | Schedule a drill |
 | GET | `/api/drills` | ANY | Get all drills |
-| GET | `/api/drills/upcoming` | ANY | Get upcoming drills |
+| GET | `/api/drills/upcoming` | ANY | Get upcoming drills for crew's ship |
 | GET | `/api/drills/ship/{id}` | ANY | Drills by ship |
-| POST | `/api/drills/{id}/attend` | CREW | Mark attendance |
+| POST | `/api/drills/{id}/attend` | CREW | Mark attendance (vessel-verified) |
+| GET | `/api/drills/{id}/attendance` | ADMIN | Get drill attendance roster |
+| DELETE | `/api/drills/{id}` | ADMIN | Delete drill |
 
 ### Compliance
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/compliance/dashboard` | Full compliance metrics |
+| GET | `/api/compliance/dashboard` | Full fleet compliance metrics |
+| GET | `/api/compliance/ship/{shipId}` | Ship-specific compliance metrics |
+| GET | `/api/compliance/report/export` | Export compliance audit report (CSV) |
 
 ---
 
 ## ⚙️ Setup Instructions
 
 ### Prerequisites
-- Java 17+
+- Java 21 (or Java 17+)
 - Maven 3.8+
 - MySQL 8+
 - Node.js 18+
@@ -173,12 +191,12 @@ CREATE DATABASE maritime_db;
 
 2. Configure `src/main/resources/application.properties`:
 ```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/maritime_db
-spring.datasource.username=your_username
-spring.datasource.password=your_password
+spring.datasource.url=jdbc:mysql://localhost:3306/maritime_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+spring.datasource.username=${DB_USERNAME:root}
+spring.datasource.password=${DB_PASSWORD:YOUR_MYSQL_PASSWORD}
 spring.jpa.hibernate.ddl-auto=update
 server.port=8080
-jwt.secret=your_secret_key_min_32_chars
+jwt.secret=${JWT_SECRET:YOUR_256_BIT_SECRET_KEY_HERE}
 jwt.expiration=86400000
 ```
 
@@ -229,6 +247,9 @@ Example payload:
 
 **Why Spring Boot?**
 Mature ecosystem for building secure REST APIs. Spring Security + JWT gives out-of-the-box stateless auth, and JPA/Hibernate removes boilerplate DB code.
+
+**Why Service-Layer IDOR Checks alongside Role Guards?**
+URL-level RBAC ensures only authenticated roles access protected endpoints, while service-layer ownership validation (assignedTo.id == currentUser.id and drill.ship.id == currentUser.ship.id) prevents horizontal privilege escalation across vessels and crew officers.
 
 **Why JWT over sessions?**
 Stateless authentication scales horizontally — no session store needed. Token carries role info so each request is self-contained.
