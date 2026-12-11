@@ -10,6 +10,9 @@ const CrewDashboard = () => {
   const [completingTaskId, setCompletingTaskId] = useState(null);
   const [completionNotes, setCompletionNotes] = useState('');
   const [taskFilter, setTaskFilter] = useState('ALL');
+  const [drillFilter, setDrillFilter] = useState('ALL');
+  const [showAllTasks, setShowAllTasks] = useState(false);
+  const [showAllDrills, setShowAllDrills] = useState(false);
 
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
 
@@ -130,6 +133,39 @@ const CrewDashboard = () => {
   const filteredTasks = taskFilter === 'ALL'
     ? tasks
     : tasks.filter(t => t.status === taskFilter);
+  const visibleTasks = showAllTasks ? filteredTasks : filteredTasks.slice(0, 3);
+
+  const filteredDrills = upcomingDrills.filter(drill => {
+    if (drillFilter === 'ATTENDED') return drill.attended;
+    if (drillFilter === 'PENDING') return !drill.attended;
+    return true;
+  });
+  const visibleDrills = showAllDrills ? filteredDrills : filteredDrills.slice(0, 3);
+
+  const dropdownStyle = {
+    padding: '7px 12px',
+    borderRadius: '8px',
+    border: '1px solid #cbd5e1',
+    backgroundColor: '#f8fafc',
+    color: '#0f172a',
+    fontSize: '0.84rem',
+    fontWeight: 600,
+    cursor: 'pointer',
+    outline: 'none'
+  };
+
+  const showMoreBtnStyle = {
+    width: '100%',
+    marginTop: '12px',
+    padding: '8px',
+    background: '#f1f5f9',
+    color: '#0369a1',
+    border: '1px solid #cbd5e1',
+    borderRadius: '8px',
+    fontWeight: 600,
+    fontSize: '0.84rem',
+    cursor: 'pointer'
+  };
 
   if (loading) {
     return <div className="loading">Loading crew dashboard...</div>;
@@ -195,36 +231,28 @@ const CrewDashboard = () => {
       </div>
 
       <div className="dashboard-grid">
-        {/* Left Column: Assigned Maintenance Tasks with Filter Tabs */}
+        {/* Left Column: Assigned Maintenance Tasks with Filter Dropdown */}
         <div id="my-tasks" className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px', paddingBottom: '12px', borderBottom: '2px solid #0284c7' }}>
             <h2 style={{ margin: 0, border: 'none', padding: 0 }}>My Maintenance Tasks</h2>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {['ALL', 'PENDING', 'IN_PROGRESS', 'COMPLETED'].map(statusKey => (
-                <button
-                  key={statusKey}
-                  type="button"
-                  onClick={() => setTaskFilter(statusKey)}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: '999px',
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    border: taskFilter === statusKey ? '1px solid #0284c7' : '1px solid #cbd5e1',
-                    background: taskFilter === statusKey ? '#0284c7' : '#f8fafc',
-                    color: taskFilter === statusKey ? '#ffffff' : '#475569',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {statusKey === 'ALL' ? `All (${tasks.length})` : statusKey.replace('_', ' ')}
-                </button>
-              ))}
-            </div>
+            <select
+              value={taskFilter}
+              onChange={(e) => {
+                setTaskFilter(e.target.value);
+                setShowAllTasks(false);
+              }}
+              style={dropdownStyle}
+            >
+              <option value="ALL">All Tasks ({tasks.length})</option>
+              <option value="PENDING">Pending ({tasks.filter(t => t.status === 'PENDING').length})</option>
+              <option value="IN_PROGRESS">In Progress ({tasks.filter(t => t.status === 'IN_PROGRESS').length})</option>
+              <option value="COMPLETED">Completed ({tasks.filter(t => t.status === 'COMPLETED').length})</option>
+            </select>
           </div>
 
-          <div className="tasks-list">
-            {filteredTasks.length > 0 ? (
-              filteredTasks.map(task => (
+          <div className="tasks-list" style={{ maxHeight: '460px', overflowY: 'auto', paddingRight: '4px' }}>
+            {visibleTasks.length > 0 ? (
+              visibleTasks.map(task => (
                 <div key={task.id} className={`task-item ${isOverdue(task) ? 'overdue' : ''}`}>
                   <div className="task-header">
                     <h3>{task.title}</h3>
@@ -300,14 +328,39 @@ const CrewDashboard = () => {
               </p>
             )}
           </div>
+
+          {filteredTasks.length > 3 && (
+            <button
+              type="button"
+              onClick={() => setShowAllTasks(!showAllTasks)}
+              style={showMoreBtnStyle}
+            >
+              {showAllTasks ? 'Show Less ▲' : `Show All (${filteredTasks.length - 3} more) ▼`}
+            </button>
+          )}
         </div>
 
-        {/* Right Column: Vessel SOLAS Safety Drills */}
+        {/* Right Column: Vessel SOLAS Safety Drills with Filter Dropdown */}
         <div id="upcoming-drills" className="card">
-          <h2>Vessel SOLAS Safety Drills</h2>
-          <div className="drills-list">
-            {upcomingDrills.length > 0 ? (
-              upcomingDrills.map(drill => (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px', paddingBottom: '12px', borderBottom: '2px solid #0284c7' }}>
+            <h2 style={{ margin: 0, border: 'none', padding: 0 }}>Vessel SOLAS Safety Drills</h2>
+            <select
+              value={drillFilter}
+              onChange={(e) => {
+                setDrillFilter(e.target.value);
+                setShowAllDrills(false);
+              }}
+              style={dropdownStyle}
+            >
+              <option value="ALL">All Drills ({upcomingDrills.length})</option>
+              <option value="PENDING">Pending ({upcomingDrills.filter(d => !d.attended).length})</option>
+              <option value="ATTENDED">Attended ({upcomingDrills.filter(d => d.attended).length})</option>
+            </select>
+          </div>
+
+          <div className="drills-list" style={{ maxHeight: '460px', overflowY: 'auto', paddingRight: '4px' }}>
+            {visibleDrills.length > 0 ? (
+              visibleDrills.map(drill => (
                 <div key={drill.id} className="drill-item">
                   <div className="drill-header">
                     <div>
@@ -361,10 +414,20 @@ const CrewDashboard = () => {
               ))
             ) : (
               <p style={{ color: '#64748b', textAlign: 'center', padding: '16px 0' }}>
-                No upcoming safety drills scheduled for {assignedVesselName}.
+                No safety drills match the selected filter for {assignedVesselName}.
               </p>
             )}
           </div>
+
+          {filteredDrills.length > 3 && (
+            <button
+              type="button"
+              onClick={() => setShowAllDrills(!showAllDrills)}
+              style={showMoreBtnStyle}
+            >
+              {showAllDrills ? 'Show Less ▲' : `Show All (${filteredDrills.length - 3} more) ▼`}
+            </button>
+          )}
         </div>
       </div>
     </div>

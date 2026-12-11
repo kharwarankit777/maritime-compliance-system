@@ -4,6 +4,11 @@ import './AdminManagement.css';
 
 const AdminManagement = () => {
   const [ships, setShips] = useState([]);
+  const [crewMembers, setCrewMembers] = useState([]);
+  const [selectedCrewShipFilter, setSelectedCrewShipFilter] = useState('ALL');
+  const [showAllShips, setShowAllShips] = useState(false);
+  const [showAllCrew, setShowAllCrew] = useState(false);
+
   const [shipForm, setShipForm] = useState({ name: '', registrationNumber: '' });
   const [userForm, setUserForm] = useState({
     name: '',
@@ -18,18 +23,22 @@ const AdminManagement = () => {
   const [loadingShips, setLoadingShips] = useState(true);
 
   useEffect(() => {
-    fetchShips();
+    fetchData();
   }, []);
 
-  const fetchShips = async () => {
+  const fetchData = async () => {
     try {
-      const response = await api.get('/api/ships');
-      setShips(response.data);
-      if (response.data.length > 0 && !userForm.shipId) {
-        setUserForm(prev => ({ ...prev, shipId: response.data[0].id }));
+      const [shipsRes, crewRes] = await Promise.all([
+        api.get('/api/ships'),
+        api.get('/api/users/crew')
+      ]);
+      setShips(shipsRes.data);
+      setCrewMembers(crewRes.data);
+      if (shipsRes.data.length > 0 && !userForm.shipId) {
+        setUserForm(prev => ({ ...prev, shipId: shipsRes.data[0].id }));
       }
     } catch (error) {
-      console.error('Error fetching ships:', error);
+      console.error('Error fetching ships/crew:', error);
     } finally {
       setLoadingShips(false);
     }
@@ -78,6 +87,7 @@ const AdminManagement = () => {
         role: 'CREW',
         shipId: ships.length > 0 ? ships[0].id : ''
       });
+      fetchData();
     } catch (error) {
       setUserMessage({
         type: 'error',
@@ -85,6 +95,13 @@ const AdminManagement = () => {
       });
     }
   };
+
+  const visibleShips = showAllShips ? ships : ships.slice(0, 4);
+
+  const filteredCrew = selectedCrewShipFilter === 'ALL'
+    ? crewMembers
+    : crewMembers.filter(c => String(c.shipId) === String(selectedCrewShipFilter));
+  const visibleCrew = showAllCrew ? filteredCrew : filteredCrew.slice(0, 4);
 
   return (
     <div className="admin-management">
@@ -126,12 +143,24 @@ const AdminManagement = () => {
           </form>
 
           <div className="ships-list-section">
-            <h3>Registered Ships ({ships.length})</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+              <h3 style={{ margin: 0 }}>Registered Ships ({ships.length})</h3>
+              {ships.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllShips(!showAllShips)}
+                  style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 10px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', color: '#0369a1' }}
+                >
+                  {showAllShips ? 'Show Less ▲' : `Show All (${ships.length}) ▼`}
+                </button>
+              )}
+            </div>
+
             {loadingShips ? (
               <p>Loading ships...</p>
-            ) : ships.length > 0 ? (
+            ) : visibleShips.length > 0 ? (
               <ul className="ship-list">
-                {ships.map((ship) => (
+                {visibleShips.map((ship) => (
                   <li key={ship.id} className="ship-item">
                     <strong>{ship.name}</strong>
                     <span>Reg: {ship.registrationNumber} (ID: {ship.id})</span>
@@ -144,7 +173,7 @@ const AdminManagement = () => {
           </div>
         </div>
 
-        {/* Card 2: Create New User */}
+        {/* Card 2: Create New User & Crew Roster */}
         <div className="mgmt-card">
           <h2>Register New User</h2>
           {userMessage.text && (
@@ -217,6 +246,52 @@ const AdminManagement = () => {
 
             <button type="submit" className="btn-primary">Create User</button>
           </form>
+
+          {/* Compact Crew Roster with Vessel Dropdown */}
+          <div className="ships-list-section" style={{ marginTop: '24px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
+              <h3 style={{ margin: 0 }}>Crew Roster ({filteredCrew.length})</h3>
+              <select
+                value={selectedCrewShipFilter}
+                onChange={(e) => {
+                  setSelectedCrewShipFilter(e.target.value);
+                  setShowAllCrew(false);
+                }}
+                style={{ padding: '5px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: '0.82rem', fontWeight: 600 }}
+              >
+                <option value="ALL">All Vessels ({crewMembers.length})</option>
+                {ships.map(ship => (
+                  <option key={ship.id} value={ship.id}>{ship.name}</option>
+                ))}
+              </select>
+            </div>
+
+            {visibleCrew.length > 0 ? (
+              <ul className="ship-list">
+                {visibleCrew.map((crew) => (
+                  <li key={crew.id} className="ship-item">
+                    <div>
+                      <strong>{crew.name}</strong>
+                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{crew.email}</div>
+                    </div>
+                    <span>{crew.shipName || 'Unassigned'}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p style={{ fontSize: '0.88rem', color: '#64748b' }}>No crew officers assigned for this selection.</p>
+            )}
+
+            {filteredCrew.length > 4 && (
+              <button
+                type="button"
+                onClick={() => setShowAllCrew(!showAllCrew)}
+                style={{ width: '100%', marginTop: '8px', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '6px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', color: '#0369a1' }}
+              >
+                {showAllCrew ? 'Show Less ▲' : `Show All (${filteredCrew.length - 4} more) ▼`}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

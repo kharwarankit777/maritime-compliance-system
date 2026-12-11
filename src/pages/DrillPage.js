@@ -6,6 +6,9 @@ import './DrillPage.css';
 const DrillPage = () => {
   const [drills, setDrills] = useState([]);
   const [ships, setShips] = useState([]);
+  const [selectedVesselFilter, setSelectedVesselFilter] = useState('ALL');
+  const [selectedTypeFilter, setSelectedTypeFilter] = useState('ALL');
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -110,6 +113,19 @@ const DrillPage = () => {
     return types[type] || type;
   };
 
+  const filteredDrills = drills.filter(drill => {
+    const isUpcoming = new Date(drill.scheduledDate) >= new Date();
+    const matchesVessel =
+      selectedVesselFilter === 'ALL' || String(drill.ship?.id) === String(selectedVesselFilter);
+    const matchesType =
+      selectedTypeFilter === 'ALL' || drill.drillType === selectedTypeFilter;
+    const matchesStatus =
+      selectedStatusFilter === 'ALL' ||
+      (selectedStatusFilter === 'UPCOMING' && isUpcoming) ||
+      (selectedStatusFilter === 'COMPLETED' && !isUpcoming);
+    return matchesVessel && matchesType && matchesStatus;
+  });
+
   if (loading) {
     return <div className="loading">Loading safety drills...</div>;
   }
@@ -121,12 +137,47 @@ const DrillPage = () => {
           <h1>SOLAS Safety Drills</h1>
           <p className="page-subtitle">Schedule mandatory emergency exercises and track crew readiness</p>
         </div>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="btn btn-primary"
-        >
-          {showForm ? 'Close Form' : '+ Schedule Safety Drill'}
-        </button>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <select
+            value={selectedVesselFilter}
+            onChange={(e) => setSelectedVesselFilter(e.target.value)}
+            style={{ padding: '9px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 500 }}
+          >
+            <option value="ALL">All Vessels ({drills.length})</option>
+            {ships.map(ship => (
+              <option key={ship.id} value={ship.id}>{ship.name}</option>
+            ))}
+          </select>
+
+          <select
+            value={selectedTypeFilter}
+            onChange={(e) => setSelectedTypeFilter(e.target.value)}
+            style={{ padding: '9px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 500 }}
+          >
+            <option value="ALL">All Categories</option>
+            <option value="FIRE_SAFETY">Fire Safety</option>
+            <option value="MAN_OVERBOARD">Man Overboard</option>
+            <option value="ABANDON_SHIP">Abandon Ship</option>
+            <option value="MEDICAL_EMERGENCY">Medical Emergency</option>
+          </select>
+
+          <select
+            value={selectedStatusFilter}
+            onChange={(e) => setSelectedStatusFilter(e.target.value)}
+            style={{ padding: '9px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 500 }}
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="UPCOMING">Upcoming</option>
+            <option value="COMPLETED">Completed</option>
+          </select>
+
+          <button
+            onClick={() => setShowForm(!showForm)}
+            className="btn btn-primary"
+          >
+            {showForm ? 'Close Form' : '+ Schedule Safety Drill'}
+          </button>
+        </div>
       </div>
 
       {message.text && (
@@ -216,8 +267,8 @@ const DrillPage = () => {
             </tr>
           </thead>
           <tbody>
-            {drills.length > 0 ? (
-              drills.map(drill => {
+            {filteredDrills.length > 0 ? (
+              filteredDrills.map(drill => {
                 const isUpcoming = new Date(drill.scheduledDate) >= new Date();
                 return (
                   <tr key={drill.id}>
@@ -251,7 +302,7 @@ const DrillPage = () => {
               })
             ) : (
               <tr>
-                <td colSpan="6" className="empty-row">No safety drills scheduled yet. Click "+ Schedule Safety Drill" to add one.</td>
+                <td colSpan="6" className="empty-row">No safety drills found for the selected filter.</td>
               </tr>
             )}
           </tbody>

@@ -7,6 +7,7 @@ const MaintenancePage = () => {
   const [ships, setShips] = useState([]);
   const [crewMembers, setCrewMembers] = useState([]);
   const [selectedVesselFilter, setSelectedVesselFilter] = useState('ALL');
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -39,7 +40,7 @@ const MaintenancePage = () => {
         setFormData(prev => ({
           ...prev,
           shipId: defaultShipId,
-          assignedToUserId: matchingCrew.length > 0 ? matchingCrew[0].id : (crewRes.data[0]?.id || '')
+          assignedToUserId: matchingCrew.length > 0 ? matchingCrew[0].id : ''
         }));
       }
     } catch (error) {
@@ -55,7 +56,7 @@ const MaintenancePage = () => {
     setFormData(prev => ({
       ...prev,
       shipId: newShipId,
-      assignedToUserId: matchingCrew.length > 0 ? matchingCrew[0].id : (crewMembers[0]?.id || '')
+      assignedToUserId: matchingCrew.length > 0 ? matchingCrew[0].id : ''
     }));
   };
 
@@ -110,9 +111,19 @@ const MaintenancePage = () => {
     return 'badge-pending';
   };
 
-  const filteredTasks = selectedVesselFilter === 'ALL'
-    ? tasks
-    : tasks.filter(t => String(t.ship?.id) === String(selectedVesselFilter));
+  // Filter crew strictly for the currently selected vessel in the form
+  const vesselCrewOptions = crewMembers.filter(
+    c => String(c.shipId) === String(formData.shipId)
+  );
+
+  // Combined vessel + status filter for the task table
+  const filteredTasks = tasks.filter(t => {
+    const matchesVessel =
+      selectedVesselFilter === 'ALL' || String(t.ship?.id) === String(selectedVesselFilter);
+    const matchesStatus =
+      selectedStatusFilter === 'ALL' || t.status === selectedStatusFilter;
+    return matchesVessel && matchesStatus;
+  });
 
   if (loading) {
     return <div className="loading">Loading maintenance logs...</div>;
@@ -125,7 +136,7 @@ const MaintenancePage = () => {
           <h1>Vessel Maintenance Logs</h1>
           <p className="page-subtitle">Assign technical inspections and monitor fleet maintenance schedules</p>
         </div>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <select
             value={selectedVesselFilter}
             onChange={(e) => setSelectedVesselFilter(e.target.value)}
@@ -136,6 +147,18 @@ const MaintenancePage = () => {
               <option key={ship.id} value={ship.id}>{ship.name}</option>
             ))}
           </select>
+
+          <select
+            value={selectedStatusFilter}
+            onChange={(e) => setSelectedStatusFilter(e.target.value)}
+            style={{ padding: '9px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 500 }}
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="PENDING">Pending ({tasks.filter(t => t.status === 'PENDING').length})</option>
+            <option value="IN_PROGRESS">In Progress ({tasks.filter(t => t.status === 'IN_PROGRESS').length})</option>
+            <option value="COMPLETED">Completed ({tasks.filter(t => t.status === 'COMPLETED').length})</option>
+          </select>
+
           <button
             onClick={() => setShowForm(!showForm)}
             className="btn btn-primary"
@@ -199,15 +222,19 @@ const MaintenancePage = () => {
 
             <div className="form-row">
               <div className="form-group">
-                <label>Assign To Crew Member</label>
+                <label>Assign To Crew Member (Vessel Crew)</label>
                 <select
                   name="assignedToUserId"
                   value={formData.assignedToUserId}
                   onChange={handleChange}
                   required
                 >
-                  <option value="">-- Select Crew Officer --</option>
-                  {crewMembers.map(crew => (
+                  <option value="">
+                    {vesselCrewOptions.length > 0
+                      ? '-- Select Crew Officer --'
+                      : '-- No Crew Assigned to This Vessel --'}
+                  </option>
+                  {vesselCrewOptions.map(crew => (
                     <option key={crew.id} value={crew.id}>
                       {crew.name} ({crew.shipName}) - {crew.email}
                     </option>
