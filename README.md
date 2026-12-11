@@ -10,17 +10,24 @@ A full-stack maritime operations and SOLAS compliance management platform built 
 ## 📸 Screenshots
 
 ### Login Page
-<img width="1920" alt="Login" src="https://github.com/user-attachments/assets/33b21982-5301-4133-a396-1caa5c59e660" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/53253a50-23da-4ad0-aa00-f48b0818c234" />
+
 
 ### Compliance Dashboard
-<img width="1920" alt="Dashboard" src="https://github.com/user-attachments/assets/ec6d30bd-fbb8-4e2a-814b-0f182028afad" />
-<img width="1920" alt="Dashboard 2" src="https://github.com/user-attachments/assets/5095bb68-b19b-4084-9c4d-924351322677" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/0ba95c72-fc04-4622-bc1b-4fc14d150e38" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/caaec89e-8b1f-44d7-ac7e-d6dc9012039d" />
 
 ### Maintenance Module
-<img width="1920" alt="Maintenance" src="https://github.com/user-attachments/assets/31e2f3ed-38b6-4cc2-acde-17b780939b5c" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/5df99237-57f9-4b6e-9ff2-2eae2383aabe" />
 
 ### Drill Module
-<img width="1920" alt="Drills" src="https://github.com/user-attachments/assets/7791e1f5-b66a-431f-b1c9-8ac845d9b906" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/2927294d-7b82-49c9-b775-77cd6c21c393" />
+
+### Admin Management
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/c1bf95a1-4421-45cb-ad90-bd1938234544" />
+
+### Crew Operations Workspace
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/2ed6bb6e-9d8b-4a49-bcab-75c199e86b07" />
 
 ---
 
