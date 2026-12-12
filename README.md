@@ -179,34 +179,52 @@ drill_attendance  → id, drill_id, user_id, attended, submitted_at
 ## ⚙️ Setup Instructions
 
 ### Prerequisites
-- Java 21 (or Java 17+)
+- Java 21
 - Maven 3.8+
 - MySQL 8+
 - Node.js 18+
 
 ### Backend Setup
 
-1. Create MySQL database:
+1. Create the MySQL database:
 ```sql
 CREATE DATABASE maritime_db;
 ```
 
-2. Configure `src/main/resources/application.properties`:
+2. Set environment variables (PowerShell example):
+```powershell
+$env:DB_USERNAME="root"
+$env:DB_PASSWORD="your_mysql_password"
+$env:JWT_SECRET="a-long-random-secret-at-least-32-characters"
+$env:ADMIN_EMAIL="admin@example.com"
+$env:ADMIN_PASSWORD="choose-a-strong-password"
+```
+Linux/macOS: use `export DB_PASSWORD=...` instead.
+
+3. Make sure `src/main/resources/application.properties` reads them:
 ```properties
 spring.datasource.url=jdbc:mysql://localhost:3306/maritime_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
 spring.datasource.username=${DB_USERNAME:root}
-spring.datasource.password=${DB_PASSWORD:YOUR_MYSQL_PASSWORD}
+spring.datasource.password=${DB_PASSWORD}
 spring.jpa.hibernate.ddl-auto=update
 server.port=8080
-jwt.secret=${JWT_SECRET:YOUR_256_BIT_SECRET_KEY_HERE}
+jwt.secret=${JWT_SECRET}
 jwt.expiration=86400000
+app.admin.email=${ADMIN_EMAIL:}
+app.admin.password=${ADMIN_PASSWORD:}
 ```
 
-3. Run the backend:
+4. Run the backend:
 ```bash
 mvn spring-boot:run
 ```
-Backend starts at `http://localhost:8080`
+Backend starts at `http://localhost:8080`.
+On first start (when no ADMIN exists), the app creates the first ADMIN from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+
+5. Run the tests:
+```bash
+mvn clean test
+```
 
 ### Frontend Setup
 
@@ -214,17 +232,23 @@ Backend starts at `http://localhost:8080`
 ```bash
 npm install
 ```
-
-2. Update API base URL in `src/api/axios.js` if needed:
-```js
-baseURL: 'http://localhost:8080'
-```
-
-3. Start the React app:
+2. Start the React app:
 ```bash
 npm start
 ```
-Frontend runs at `http://localhost:3000`
+Frontend runs at `http://localhost:3000`.
+
+---
+
+## 🔑 First Login & User Management
+
+Public self-registration is disabled for security.
+
+1. Log in with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you configured.
+2. Open **Users & Ships** and add ships.
+3. Create CREW users from the same page (each CREW user is assigned to a ship).
+
+Only an authenticated ADMIN can call `POST /api/auth/register`.
 
 ---
 
