@@ -9,7 +9,7 @@ A full-stack maritime operations and SOLAS compliance management platform built 
 ## 📸 Screenshots
 
 ### Login Page
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/53253a50-23da-4ad0-aa00-f48b0818c234" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/b274ca78-cd59-4b62-a46d-213c63b4c22e" />
 
 ### Compliance Dashboard
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/0ba95c72-fc04-4622-bc1b-4fc14d150e38" />
