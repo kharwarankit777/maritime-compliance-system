@@ -39,7 +39,7 @@ public class JwtFilter extends OncePerRequestFilter {
         
         String authorizationHeader = request.getHeader("Authorization");
         logger.debug("Processing request to: {}", request.getRequestURI());
-        logger.debug("Authorization header: {}", authorizationHeader);
+        
         
         String username = null;
         String jwt = null;
