@@ -1,6 +1,6 @@
 # 🚢 Maritime Safety & Compliance System
 
-A full-stack maritime operations and SOLAS compliance management platform built with **React** and **Spring Boot**. It enables fleet administrators to manage vessel maintenance tasks and safety drills, crew officers to log activities and attendance, and automatically tracks fleet-wide and vessel-specific compliance with exportable CSV audit reports.
+A full-stack maritime operations and SOLAS compliance management platform built with **React** and **Spring Boot**. It enables fleet administrators to manage vessel maintenance tasks and safety drills, crew officers to log activities and attendance, and automatically tracks fleet-wide and vessel-specific compliance with exportable RFC-compliant CSV audit reports.
 
 📁 **Repository:** [github.com/kharwarankit777/maritime-compliance-system](https://github.com/kharwarankit777/maritime-compliance-system)
 
@@ -10,7 +10,6 @@ A full-stack maritime operations and SOLAS compliance management platform built 
 
 ### Login Page
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/53253a50-23da-4ad0-aa00-f48b0818c234" />
-
 
 ### Compliance Dashboard
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/0ba95c72-fc04-4622-bc1b-4fc14d150e38" />
@@ -32,32 +31,33 @@ A full-stack maritime operations and SOLAS compliance management platform built 
 
 ## ✨ Features
 
-- 🔐 **JWT Authentication** with BCrypt password hashing and stateless session management
-- 👥 **Role-Based Access Control** — `ADMIN` and `CREW` roles with protected frontend routes and backend endpoint guards
-- 🛡️ **Object-Level Authorization (IDOR Prevention)** — Service-layer ownership checks ensuring crew members can only update maintenance tasks assigned to them and log attendance for drills scheduled on their assigned vessel
+- 🔐 **Stateless JWT Authentication** with BCrypt password hashing and embedded `role` claims
+- 👥 **Role-Based Access Control (RBAC)** — Method-level `@PreAuthorize` enforcement (`ADMIN` vs `CREW`) and protected React routes
+- 🛡️ **Object-Level Authorization (IDOR Prevention)** — Service-layer ownership checks ensuring crew officers can only update maintenance tasks assigned to them and mark attendance for drills scheduled on their assigned vessel
 - 🔧 **Maintenance Task Management** — Create, assign, start, and complete tasks with due dates, crew inspection notes, and status filtering (`PENDING`, `IN_PROGRESS`, `COMPLETED`)
-- 🚨 **SOLAS Safety Drill Management** — Schedule vessel-wide drills (`FIRE_SAFETY`, `MAN_OVERBOARD`, `ABANDON_SHIP`, `MEDICAL_EMERGENCY`), view attendance rosters, and prevent duplicate attendance submissions
+- 🚨 **SOLAS Safety Drill Management** — Schedule vessel-wide drills with exact `LocalDateTime` timestamps (`FIRE_SAFETY`, `MAN_OVERBOARD`, `ABANDON_SHIP`, `MEDICAL_EMERGENCY`), automatic crew roster pre-population, and duplicate submission prevention
 - 📊 **Fleet & Vessel Compliance Dashboard** — Real-time fleet readiness % and per-ship compliance breakdown with interactive Recharts visualizations
-- 📥 **CSV Audit Report Export** — One-click downloadable compliance audit reports generated dynamically by the backend
-- ⚠️ **Overdue & Missed Detection** — Automatically flags overdue maintenance tasks and missed safety drills
-- ⚓ **Crew Operations Workspace** — Dedicated crew portal featuring assigned vessel banner, live readiness counters, task status filter tabs, and 48-hour upcoming drill alerts
+- 📥 **RFC-Compliant CSV Audit Report Export** — One-click downloadable compliance audit reports with proper quote/comma escaping
+- ⚠️ **Overdue & Missed Detection** — Automatically flags overdue maintenance tasks and missed safety drills based on real-time timestamps
+- ⚓ **Crew Operations Workspace** — Dedicated crew portal featuring assigned vessel banner, live readiness counters, task status filter tabs, and upcoming drill alerts
+- 🧪 **Automated Unit Testing** — Service-layer unit test coverage using JUnit 5 and Mockito verifying IDOR guards and compliance logic
 
 ---
 
 ## 🏗️ Architecture
 
 ```text
-┌─────────────────────────────────────────────────────┐
-│                   React Frontend                    │
-│  AuthContext → ProtectedRoute → Pages → Axios API   │
-└─────────────────────┬───────────────────────────────┘
-                      │ HTTP + JWT Bearer Token
-┌─────────────────────▼───────────────────────────────┐
-│              Spring Boot Backend (Port 8080)        │
-│   Controller → Service → Repository → MySQL DB      │
-│                                                     │
-│  JwtFilter → SecurityConfig → BCryptPasswordEncoder │
-└─────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────┐
+│                          React Frontend                           │
+│   AuthContext → ProtectedRoute → Pages → Axios JWT Interceptors   │
+└─────────────────────────────────┬─────────────────────────────────┘
+                                  │ HTTP + JWT Bearer Token
+┌─────────────────────────────────▼─────────────────────────────────┐
+│                   Spring Boot Backend (Port 8080)                 │
+│     Controller (@Valid) → Service (IDOR Guards) → Repository      │
+│                                                                   │
+│  JwtFilter → SecurityConfig (@EnableMethodSecurity) → MySQL DB    │
+└───────────────────────────────────────────────────────────────────┘
 ```
 
 **Separation of concerns:**
@@ -71,8 +71,8 @@ A full-stack maritime operations and SOLAS compliance management platform built 
 Maintenance Compliance % = (Completed Tasks / Total Tasks) × 100
 Drill Compliance %       = (Attended Drills / Total Drill Records) × 100
 Overall Compliance %     = Average of both
-Overdue                  = dueDate < today AND status != COMPLETED
-Missed Drill             = scheduledDate < today AND attended = false
+Overdue Task             = dueDate < today AND status != COMPLETED
+Missed Drill             = scheduledDate < now AND attended = false
 ```
 
 ---
@@ -95,21 +95,19 @@ Missed Drill             = scheduledDate < today AND attended = false
 maritime-compliance-system/
 ├── src/
 │   ├── main/java/com/maritime/
-│   │   ├── controller/        # REST API endpoints
-│   │   │   ├── AuthController.java
-│   │   │   ├── UserController.java
-│   │   │   ├── ShipController.java
-│   │   │   ├── MaintenanceController.java
-│   │   │   ├── DrillController.java
-│   │   │   └── ComplianceController.java
-│   │   ├── service/           # Business logic, IDOR guards & CSV report generation
-│   │   ├── model/             # JPA entities
+│   │   ├── controller/        # REST API endpoints (Auth, User, Ship, Maintenance, Drill, Compliance)
+│   │   ├── service/           # Business logic, IDOR guards & RFC CSV report generation
+│   │   ├── model/             # JPA entities (User, Ship, MaintenanceTask, SafetyDrill, DrillAttendance)
 │   │   ├── repository/        # Spring Data JPA repositories
-│   │   ├── dto/               # Request/Response DTOs
-│   │   ├── security/          # JWT filter & Spring Security config
+│   │   ├── dto/               # Validated Request/Response DTOs
+│   │   ├── exception/         # GlobalExceptionHandler (@RestControllerAdvice)
+│   │   ├── security/          # JwtFilter, JwtUtil & SecurityConfig
 │   │   └── enums/             # Role, TaskStatus, DrillType
-│   ├── main/resources/        # application.properties (env-variable configured)
-│   └── (React frontend files also in src/)
+│   ├── main/resources/        # application.properties (environment-variable driven)
+│   ├── test/java/com/maritime/service/
+│   │   ├── MaintenanceServiceTest.java
+│   │   └── DrillServiceTest.java
+│   └── (React frontend files in src/)
 │       ├── pages/             # Login, Dashboard, MaintenancePage, DrillPage, AdminManagement, CrewDashboard
 │       ├── components/        # Navbar, ProtectedRoute
 │       ├── context/           # AuthContext
