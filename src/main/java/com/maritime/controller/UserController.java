@@ -6,6 +6,7 @@ import com.maritime.model.User;
 import com.maritime.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,9 +38,9 @@ public class UserController {
     }
 
     @GetMapping("/crew")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<List<CrewMemberDTO>> getAllCrewMembers() {
-        List<CrewMemberDTO> crewList = userRepository.findAll().stream()
-                .filter(user -> user.getRole() == Role.CREW)
+        List<CrewMemberDTO> crewList = userRepository.findByRole(Role.CREW).stream()
                 .map(user -> new CrewMemberDTO(
                         user.getId(),
                         user.getName(),

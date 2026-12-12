@@ -3,11 +3,22 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './Login.css';
 
+const DEMO_ADMIN_EMAIL = process.env.REACT_APP_DEMO_ADMIN_EMAIL || '';
+const DEMO_ADMIN_PASSWORD = process.env.REACT_APP_DEMO_ADMIN_PASSWORD || '';
+const DEMO_CREW_EMAIL = process.env.REACT_APP_DEMO_CREW_EMAIL || '';
+const DEMO_CREW_PASSWORD = process.env.REACT_APP_DEMO_CREW_PASSWORD || '';
+
+const hasDemoConfig = Boolean(
+  (DEMO_ADMIN_EMAIL && DEMO_ADMIN_PASSWORD) ||
+  (DEMO_CREW_EMAIL && DEMO_CREW_PASSWORD)
+);
+
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showDemoOptions, setShowDemoOptions] = useState(false);
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -94,25 +105,41 @@ const Login = () => {
             </button>
           </form>
 
-          <div className="demo-accounts">
-            <span>Quick Fill Demo Accounts:</span>
-            <div className="demo-buttons">
+          {hasDemoConfig && (
+            <div className="demo-accounts">
               <button
                 type="button"
                 className="demo-btn"
-                onClick={() => fillDemoCredentials('admin@maritime.com', 'admin123')}
+                onClick={() => setShowDemoOptions((prev) => !prev)}
+                style={{ width: '100%', marginBottom: showDemoOptions ? '10px' : '0' }}
               >
-                Admin Login
+                {showDemoOptions ? 'Hide Demo Sandbox Access' : 'Demo Sandbox Access'}
               </button>
-              <button
-                type="button"
-                className="demo-btn"
-                onClick={() => fillDemoCredentials('crew@maritime.com', 'crew123')}
-              >
-                Crew Login
-              </button>
+
+              {showDemoOptions && (
+                <div className="demo-buttons">
+                  {DEMO_ADMIN_EMAIL && DEMO_ADMIN_PASSWORD && (
+                    <button
+                      type="button"
+                      className="demo-btn"
+                      onClick={() => fillDemoCredentials(DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD)}
+                    >
+                      Admin Sandbox
+                    </button>
+                  )}
+                  {DEMO_CREW_EMAIL && DEMO_CREW_PASSWORD && (
+                    <button
+                      type="button"
+                      className="demo-btn"
+                      onClick={() => fillDemoCredentials(DEMO_CREW_EMAIL, DEMO_CREW_PASSWORD)}
+                    >
+                      Crew Sandbox
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

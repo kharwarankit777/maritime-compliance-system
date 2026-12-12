@@ -16,9 +16,10 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -32,10 +33,15 @@ public class DrillService {
     private final ShipRepository shipRepository;
     private final UserRepository userRepository;
 
-    public SafetyDrill createDrill(DrillDTO dto) {
+    private User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        User createdBy = userRepository.findByEmail(authentication.getName())
+        return userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    @Transactional
+    public SafetyDrill createDrill(DrillDTO dto) {
+        User createdBy = getCurrentUser();
 
         Ship ship = shipRepository.findById(dto.getShipId())
                 .orElseThrow(() -> new RuntimeException("Ship not found"));
@@ -48,7 +54,22 @@ public class DrillService {
                 .createdBy(createdBy)
                 .build();
 
-        return safetyDrillRepository.save(drill);
+        SafetyDrill savedDrill = safetyDrillRepository.save(drill);
+
+        // Pre-populate default attended=false rows for all crew assigned to this vessel
+        List<User> vesselCrew = userRepository.findByRoleAndShip(Role.CREW, ship);
+        if (!vesselCrew.isEmpty()) {
+            List<DrillAttendance> initialRoster = vesselCrew.stream()
+                    .map(crew -> DrillAttendance.builder()
+                            .drill(savedDrill)
+                            .user(crew)
+                            .attended(false)
+                            .build())
+                    .collect(Collectors.toList());
+            drillAttendanceRepository.saveAll(initialRoster);
+        }
+
+        return savedDrill;
     }
 
     public List<SafetyDrill> getAllDrills() {
@@ -59,12 +80,16 @@ public class DrillService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        LocalDate today = LocalDate.now();
-        List<SafetyDrill> drills = safetyDrillRepository.findByScheduledDateAfter(today.minusDays(1));
+        if (user.getRole() == Role.CREW && user.getShip() == null) {
+            return Collections.emptyList();
+        }
+
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(1);
+        List<SafetyDrill> drills = (user.getRole() == Role.CREW)
+                ? safetyDrillRepository.findByShipAndScheduledDateAfter(user.getShip(), cutoff)
+                : safetyDrillRepository.findByScheduledDateAfter(cutoff);
 
         return drills.stream()
-                .filter(drill -> user.getShip() == null ||
-                        (drill.getShip() != null && drill.getShip().getId().equals(user.getShip().getId())))
                 .map(drill -> {
                     boolean isAttended = drillAttendanceRepository.findByDrillAndUser(drill, user)
                             .map(DrillAttendance::isAttended)
@@ -84,11 +109,18 @@ public class DrillService {
     }
 
     public List<SafetyDrill> getDrillsByShip(Long shipId) {
+        User currentUser = getCurrentUser();
+        if (currentUser.getRole() == Role.CREW &&
+                (currentUser.getShip() == null || !currentUser.getShip().getId().equals(shipId))) {
+            throw new AccessDeniedException("Access denied: You can only view drills for your assigned vessel.");
+        }
+
         Ship ship = shipRepository.findById(shipId)
                 .orElseThrow(() -> new RuntimeException("Ship not found"));
         return safetyDrillRepository.findByShip(ship);
     }
 
+    @Transactional
     public DrillAttendance markAttendance(Long drillId, String email) {
         SafetyDrill drill = safetyDrillRepository.findById(drillId)
                 .orElseThrow(() -> new RuntimeException("Drill not found"));
@@ -96,9 +128,10 @@ public class DrillService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // IDOR Security Guard: Verify crew belongs to the drill's target vessel
-        if (user.getRole() == Role.CREW && user.getShip() != null && drill.getShip() != null
-                && !drill.getShip().getId().equals(user.getShip().getId())) {
+        // IDOR Security Guard: Reject unassigned crew or cross-vessel crew
+        if (user.getRole() == Role.CREW &&
+                (user.getShip() == null || drill.getShip() == null ||
+                 !drill.getShip().getId().equals(user.getShip().getId()))) {
             throw new AccessDeniedException("You are not assigned to the vessel for this safety drill.");
         }
 
@@ -120,8 +153,10 @@ public class DrillService {
     }
 
     public List<DrillAttendanceDTO> getDrillAttendanceRoster(Long drillId) {
-        return drillAttendanceRepository.findAll().stream()
-                .filter(a -> a.getDrill() != null && a.getDrill().getId().equals(drillId))
+        SafetyDrill drill = safetyDrillRepository.findById(drillId)
+                .orElseThrow(() -> new RuntimeException("Drill not found"));
+
+        return drillAttendanceRepository.findByDrill(drill).stream()
                 .map(a -> new DrillAttendanceDTO(
                         a.getId(),
                         a.getUser() != null ? a.getUser().getName() : "Unknown",
@@ -132,15 +167,12 @@ public class DrillService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
     public void deleteDrill(Long id) {
         SafetyDrill drill = safetyDrillRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Drill not found"));
 
-        List<DrillAttendance> linkedRecords = drillAttendanceRepository.findAll().stream()
-                .filter(a -> a.getDrill() != null && a.getDrill().getId().equals(id))
-                .collect(Collectors.toList());
-        drillAttendanceRepository.deleteAll(linkedRecords);
-
+        drillAttendanceRepository.deleteByDrill(drill);
         safetyDrillRepository.delete(drill);
     }
 }

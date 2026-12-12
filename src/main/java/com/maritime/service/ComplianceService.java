@@ -14,8 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -36,8 +36,7 @@ public class ComplianceService {
 
         long totalDrills = drillAttendanceRepository.count();
         long attendedDrills = drillAttendanceRepository.countByAttendedTrue();
-        long missedDrills = drillAttendanceRepository.findByAttendedFalseAndDrill_ScheduledDateBefore(today).size();
-
+        long missedDrills = drillAttendanceRepository.findByAttendedFalseAndDrill_ScheduledDateBefore(LocalDateTime.now()).size();
         double drillCompliancePercent = totalDrills > 0 ? ((double) attendedDrills / totalDrills) * 100 : 0.0;
         double overallCompliancePercent = (maintenanceCompliancePercent + drillCompliancePercent) / 2;
 
@@ -70,16 +69,17 @@ public class ComplianceService {
 
         double maintenanceCompliancePercent = totalTasks > 0 ? ((double) completedTasks / totalTasks) * 100 : 0.0;
 
-        List<DrillAttendance> shipAttendances = drillAttendanceRepository.findAll().stream()
-                .filter(a -> a.getDrill() != null && a.getDrill().getShip() != null
-                        && a.getDrill().getShip().getId().equals(shipId))
-                .collect(Collectors.toList());
+        // DB-level query instead of in-memory findAll().stream().filter(...)
+        List<DrillAttendance> shipAttendances = drillAttendanceRepository.findByDrill_Ship_Id(shipId);
 
         long totalDrills = shipAttendances.size();
         long attendedDrills = shipAttendances.stream().filter(DrillAttendance::isAttended).count();
+        LocalDateTime now = LocalDateTime.now();
+
         long missedDrills = shipAttendances.stream()
-                .filter(a -> !a.isAttended() && a.getDrill().getScheduledDate() != null
-                        && a.getDrill().getScheduledDate().isBefore(today))
+                .filter(a -> !a.isAttended() && a.getDrill() != null
+                        && a.getDrill().getScheduledDate() != null
+                        && a.getDrill().getScheduledDate().isBefore(now))
                 .count();
 
         double drillCompliancePercent = totalDrills > 0 ? ((double) attendedDrills / totalDrills) * 100 : 0.0;
@@ -108,14 +108,14 @@ public class ComplianceService {
         for (MaintenanceTask t : maintenanceTaskRepository.findAll()) {
             String shipName = t.getShip() != null ? t.getShip().getName() : "N/A";
             String crewName = t.getAssignedTo() != null ? t.getAssignedTo().getName() : "Unassigned";
-            String notes = t.getNotes() != null ? t.getNotes().replace(",", ";") : "-";
+            String notes = t.getNotes() != null ? t.getNotes() : "-";
             csv.append(t.getId()).append(",")
-               .append("\"").append(t.getTitle()).append("\",")
-               .append("\"").append(shipName).append("\",")
-               .append("\"").append(crewName).append("\",")
-               .append(t.getStatus()).append(",")
-               .append(t.getDueDate()).append(",")
-               .append("\"").append(notes).append("\"\n");
+               .append(escapeCsv(t.getTitle())).append(",")
+               .append(escapeCsv(shipName)).append(",")
+               .append(escapeCsv(crewName)).append(",")
+               .append(escapeCsv(t.getStatus() != null ? t.getStatus().name() : "")).append(",")
+               .append(t.getDueDate() != null ? t.getDueDate() : "").append(",")
+               .append(escapeCsv(notes)).append("\n");
         }
 
         csv.append("\n=== SOLAS SAFETY DRILLS LOG ===\n");
@@ -123,12 +123,23 @@ public class ComplianceService {
         for (SafetyDrill d : safetyDrillRepository.findAll()) {
             String shipName = d.getShip() != null ? d.getShip().getName() : "N/A";
             csv.append(d.getId()).append(",")
-               .append("\"").append(d.getTitle()).append("\",")
-               .append(d.getDrillType()).append(",")
-               .append("\"").append(shipName).append("\",")
-               .append(d.getScheduledDate()).append("\n");
+               .append(escapeCsv(d.getTitle())).append(",")
+               .append(escapeCsv(d.getDrillType())).append(",")
+               .append(escapeCsv(shipName)).append(",")
+               .append(d.getScheduledDate() != null ? d.getScheduledDate() : "").append("\n");
         }
 
         return csv.toString();
+    }
+
+    private String escapeCsv(String value) {
+        if (value == null) {
+            return "\"\"";
+        }
+        String sanitized = value.replace("\"", "\"\"")
+                                .replace("\r\n", " ")
+                                .replace("\n", " ")
+                                .replace("\r", " ");
+        return "\"" + sanitized + "\"";
     }
 }

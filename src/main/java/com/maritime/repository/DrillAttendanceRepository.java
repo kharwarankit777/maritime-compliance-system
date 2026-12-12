@@ -6,7 +6,7 @@ import com.maritime.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,6 +15,8 @@ public interface DrillAttendanceRepository extends JpaRepository<DrillAttendance
     List<DrillAttendance> findByUser(User user);
     List<DrillAttendance> findByDrill(SafetyDrill drill);
     Optional<DrillAttendance> findByDrillAndUser(SafetyDrill drill, User user);
+    void deleteByDrill(SafetyDrill drill);
     long countByAttendedTrue();
-    List<DrillAttendance> findByAttendedFalseAndDrill_ScheduledDateBefore(LocalDate date);
+    List<DrillAttendance> findByAttendedFalseAndDrill_ScheduledDateBefore(LocalDateTime dateTime);
+    List<DrillAttendance> findByDrill_Ship_Id(Long shipId);
 }

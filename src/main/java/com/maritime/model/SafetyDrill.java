@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -32,7 +31,7 @@ public class SafetyDrill {
     private Ship ship;
 
     @Column(name = "scheduled_date", nullable = false)
-    private LocalDate scheduledDate;
+    private LocalDateTime scheduledDate;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "created_by_id", nullable = false)
@@ -43,61 +42,59 @@ public class SafetyDrill {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-	public Long getId() {
-		return id;
-	}
+    public Long getId() {
+        return id;
+    }
 
-	public void setId(Long id) {
-		this.id = id;
-	}
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-	public String getTitle() {
-		return title;
-	}
+    public String getTitle() {
+        return title;
+    }
 
-	public void setTitle(String title) {
-		this.title = title;
-	}
+    public void setTitle(String title) {
+        this.title = title;
+    }
 
-	public String getDrillType() {
-		return drillType;
-	}
+    public String getDrillType() {
+        return drillType;
+    }
 
-	public void setDrillType(String drillType) {
-		this.drillType = drillType;
-	}
+    public void setDrillType(String drillType) {
+        this.drillType = drillType;
+    }
 
-	public Ship getShip() {
-		return ship;
-	}
+    public Ship getShip() {
+        return ship;
+    }
 
-	public void setShip(Ship ship) {
-		this.ship = ship;
-	}
+    public void setShip(Ship ship) {
+        this.ship = ship;
+    }
 
-	public LocalDate getScheduledDate() {
-		return scheduledDate;
-	}
+    public LocalDateTime getScheduledDate() {
+        return scheduledDate;
+    }
 
-	public void setScheduledDate(LocalDate scheduledDate) {
-		this.scheduledDate = scheduledDate;
-	}
+    public void setScheduledDate(LocalDateTime scheduledDate) {
+        this.scheduledDate = scheduledDate;
+    }
 
-	public User getCreatedBy() {
-		return createdBy;
-	}
+    public User getCreatedBy() {
+        return createdBy;
+    }
 
-	public void setCreatedBy(User createdBy) {
-		this.createdBy = createdBy;
-	}
+    public void setCreatedBy(User createdBy) {
+        this.createdBy = createdBy;
+    }
 
-	public LocalDateTime getCreatedAt() {
-		return createdAt;
-	}
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
 
-	public void setCreatedAt(LocalDateTime createdAt) {
-		this.createdAt = createdAt;
-	}
-    
-    
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
 }

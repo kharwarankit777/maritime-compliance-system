@@ -2,6 +2,7 @@ package com.maritime.service;
 
 import com.maritime.dto.MaintenanceTaskDTO;
 import com.maritime.dto.TaskUpdateDTO;
+import com.maritime.enums.Role;
 import com.maritime.enums.TaskStatus;
 import com.maritime.model.MaintenanceTask;
 import com.maritime.model.Ship;
@@ -10,11 +11,11 @@ import com.maritime.repository.MaintenanceTaskRepository;
 import com.maritime.repository.ShipRepository;
 import com.maritime.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import com.maritime.enums.Role;
-import org.springframework.security.access.AccessDeniedException;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,10 +28,14 @@ public class MaintenanceService {
     private final ShipRepository shipRepository;
     private final UserRepository userRepository;
 
-    public MaintenanceTask createTask(MaintenanceTaskDTO dto) {
+    private User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        User createdBy = userRepository.findByEmail(authentication.getName())
+        return userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    public MaintenanceTask createTask(MaintenanceTaskDTO dto) {
+        User createdBy = getCurrentUser();
 
         Ship ship = shipRepository.findById(dto.getShipId())
                 .orElseThrow(() -> new RuntimeException("Ship not found"));
@@ -39,6 +44,11 @@ public class MaintenanceService {
         if (dto.getAssignedToUserId() != null) {
             assignedTo = userRepository.findById(dto.getAssignedToUserId())
                     .orElseThrow(() -> new RuntimeException("Assigned user not found"));
+
+            if (assignedTo.getRole() == Role.CREW &&
+                    (assignedTo.getShip() == null || !assignedTo.getShip().getId().equals(ship.getId()))) {
+                throw new IllegalArgumentException("Assigned crew officer does not belong to the selected vessel.");
+            }
         }
 
         MaintenanceTask task = MaintenanceTask.builder()
@@ -64,21 +74,25 @@ public class MaintenanceService {
     }
 
     public List<MaintenanceTask> getTasksByShip(Long shipId) {
+        User currentUser = getCurrentUser();
+
+        if (currentUser.getRole() == Role.CREW &&
+                (currentUser.getShip() == null || !currentUser.getShip().getId().equals(shipId))) {
+            throw new AccessDeniedException("Access denied: You can only view maintenance tasks for your assigned vessel.");
+        }
+
         Ship ship = shipRepository.findById(shipId)
                 .orElseThrow(() -> new RuntimeException("Ship not found"));
         return maintenanceTaskRepository.findByShip(ship);
     }
+
     public MaintenanceTask updateTask(Long id, TaskUpdateDTO dto) {
         MaintenanceTask task = maintenanceTaskRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Task not found"));
 
-        // IDOR Security Guard: Ensure CREW can only update tasks assigned to them
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        User currentUser = userRepository.findByEmail(auth.getName())
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        if (currentUser.getRole() == Role.CREW && task.getAssignedTo() != null
-                && !task.getAssignedTo().getId().equals(currentUser.getId())) {
+        User currentUser = getCurrentUser();
+        if (currentUser.getRole() == Role.CREW &&
+                (task.getAssignedTo() == null || !task.getAssignedTo().getId().equals(currentUser.getId()))) {
             throw new AccessDeniedException("You can only update maintenance tasks assigned to you.");
         }
 
@@ -93,6 +107,7 @@ public class MaintenanceService {
 
         return maintenanceTaskRepository.save(task);
     }
+
     public void deleteTask(Long id) {
         if (!maintenanceTaskRepository.existsById(id)) {
             throw new RuntimeException("Task not found");
@@ -101,7 +116,6 @@ public class MaintenanceService {
     }
 
     public List<MaintenanceTask> getOverdueTasks() {
-        LocalDate today = LocalDate.now();
-        return maintenanceTaskRepository.findByDueDateBeforeAndStatusNot(today, TaskStatus.COMPLETED);
+        return maintenanceTaskRepository.findByDueDateBeforeAndStatusNot(LocalDate.now(), TaskStatus.COMPLETED);
     }
 }
